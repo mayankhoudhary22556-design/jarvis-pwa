@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#061321">
+<meta name="description" content="Your personal JARVIS voice and text assistant">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>JARVIS — Personal AI</title>
+<style>
+:root{color-scheme:dark;--cyan:#56e5ff;--blue:#138ac7;--muted:#8ba9bd;--panel:rgba(8,29,48,.84)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#123c5b 0%,#061321 48%,#020810 100%);color:#e8f8ff;font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid #1a526e;background:#061321bb;position:sticky;top:0;backdrop-filter:blur(12px);z-index:2}
+.brand{letter-spacing:.22em;color:var(--cyan);font-weight:800;font-size:20px}.status{font-size:12px;color:#8ef4c4}
+main{max-width:760px;margin:auto;padding:22px 16px 40px}.orb-wrap{display:grid;place-items:center;padding:18px 0 22px}
+.orb{width:min(58vw,230px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;border:1px solid #49dfff88;box-shadow:0 0 24px #0ca8dc55,inset 0 0 30px #0ca8dc33}
+.orb:before,.orb:after{content:"";position:absolute;inset:12px;border-radius:50%;border:2px dashed #45cfff88;animation:spin 18s linear infinite}
+.orb:after{inset:27px;border:1px solid #45cfff55;animation-direction:reverse;animation-duration:12s}
+.core{width:42%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#e5ffff 0%,#64eaff 12%,#0d79b7 48%,#05223a 75%);box-shadow:0 0 22px #3adfff,0 0 65px #168acb88}
+@keyframes spin{to{transform:rotate(360deg)}}.listening .orb{box-shadow:0 0 45px #27e9ff99,inset 0 0 50px #0ca8dc66}.listening .core{animation:pulse 1s infinite alternate}
+@keyframes pulse{to{transform:scale(1.13);filter:brightness(1.5)}}
+.tag{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.2em;margin-top:8px}
+.panel{background:var(--panel);border:1px solid #1a5875;border-radius:18px;padding:16px;box-shadow:0 12px 40px #0005}
+h2{font-size:14px;letter-spacing:.12em;color:var(--cyan);margin:0 0 12px}
+#log{height:220px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:2px}
+.msg{padding:10px 12px;border-radius:12px;max-width:92%;line-height:1.45;font-size:14px;white-space:pre-wrap}.jarvis{background:#0d2e47;border:1px solid #1a668b;align-self:flex-start}.you{background:#123e55;align-self:flex-end;border:1px solid #287b9c}
+.controls{display:flex;gap:8px;margin-top:12px}.controls input{min-width:0;flex:1;background:#04111d;border:1px solid #23617e;border-radius:12px;padding:13px;color:white;font-size:16px;outline:none}.btn{border:1px solid #36bfe9;background:#0b3955;color:#dffaff;border-radius:12px;padding:12px 14px;font-weight:650}.btn:active{transform:scale(.97)}.mic{background:linear-gradient(135deg,#0877a9,#064065);min-width:54px;font-size:19px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.small{font-size:12px;color:var(--muted);line-height:1.5;margin:12px 2px 0}
+footer{text-align:center;color:#52788f;font-size:11px;padding:24px}
+@media(min-width:600px){main{padding-top:30px}.orb{width:220px}}
+</style>
+</head>
+<body>
+<header><div class="brand">J.A.R.V.I.S.</div><div class="status" id="status">● SYSTEM READY</div></header>
+<main id="app">
+  <section class="orb-wrap"><div><div class="orb"><div class="core"></div></div><div class="tag">PERSONAL AI INTERFACE</div></div></section>
+  <section class="panel">
+    <h2>COMMUNICATION CHANNEL</h2>
+    <div id="log" aria-live="polite"><div class="msg jarvis">Hello. I am JARVIS, your personal assistant. You can type a message or tap the microphone to speak. Try “What time is it?” or “Open YouTube”.</div></div>
+    <form class="controls" id="chatForm"><input id="prompt" autocomplete="off" placeholder="Ask JARVIS anything…" aria-label="Message JARVIS"><button class="btn" type="submit">SEND</button><button class="btn mic" id="mic" type="button" aria-label="Start voice input">🎙</button></form>
+    <div class="actions"><button class="btn" id="speakToggle">🔊 Voice: ON</button><button class="btn" id="clear">Clear chat</button><button class="btn" id="install" hidden>＋ Install app</button></div>
+    <p class="small">Voice input uses your browser’s speech-recognition support and may require internet. Speech output uses your phone’s voice engine. This starter version includes local commands; connect a secure AI service to enable full conversational AI.</p>
+  </section>
+  <footer>JARVIS PERSONAL ASSISTANT · ANDROID PWA STARTER</footer>
+</main>
+<script>
+const log=document.querySelector('#log'), promptBox=document.querySelector('#prompt'), statusEl=document.querySelector('#status'), app=document.querySelector('#app');
+let voiceOn=true, recognition=null, deferredInstall=null;
+function add(text,who='jarvis'){const d=document.createElement('div');d.className='msg '+(who==='you'?'you':'jarvis');d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;if(who==='jarvis'&&voiceOn)speak(text)}
+function speak(text){if(!('speechSynthesis'in window))return; speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=/[\u0900-\u097F]/.test(text)?'hi-IN':'en-IN';speechSynthesis.speak(u)}
+function answer(q){const s=q.toLowerCase().trim();
+ if(/^(hi|hello|hey|namaste)\b/.test(s))return 'Hello! How can I help you today?';
+ if(s.includes('time'))return 'The time on your device is '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'.';
+ if(s.includes('date')||s.includes('today'))return 'Today is '+new Date().toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'})+'.';
+ if(s.includes('open youtube')){window.open('https://www.youtube.com','_blank');return 'Opening YouTube in a new tab.'}
+ if(s.includes('open google')){window.open('https://www.google.com','_blank');return 'Opening Google in a new tab.'}
+ if(s.includes('open whatsapp')){window.open('https://wa.me/','_blank');return 'Opening WhatsApp.'}
+ if(s.includes('who are you')||s.includes('your name'))return 'I am JARVIS, your personal assistant interface. I am ready to help.';
+ if(s.includes('help'))return 'You can ask for the time or date, say “open YouTube”, “open Google”, or “open WhatsApp”. Full AI chat can be added by connecting a secure AI backend.';
+ return 'I received your message: “'+q+'”. This starter build does not yet have a connected AI brain. The next step is to connect a secure AI backend; do not paste a private API key into this page.';
+}
+document.querySelector('#chatForm').addEventListener('submit',e=>{e.preventDefault();const q=promptBox.value.trim();if(!q)return;add(q,'you');promptBox.value='';setTimeout(()=>add(answer(q)),250)});
+document.querySelector('#clear').onclick=()=>{log.innerHTML='';add('Conversation cleared. I am listening.');};
+document.querySelector('#speakToggle').onclick=e=>{voiceOn=!voiceOn;e.currentTarget.textContent=voiceOn?'🔊 Voice: ON':'🔇 Voice: OFF';if(!voiceOn)speechSynthesis?.cancel()};
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+const mic=document.querySelector('#mic');
+if(SpeechRecognition){recognition=new SpeechRecognition();recognition.lang='en-IN';recognition.interimResults=false;recognition.onstart=()=>{app.classList.add('listening');statusEl.textContent='● LISTENING'};recognition.onend=()=>{app.classList.remove('listening');statusEl.textContent='● SYSTEM READY'};recognition.onerror=e=>{statusEl.textContent='● MIC: '+e.error.toUpperCase()};recognition.onresult=e=>{promptBox.value=e.results[0][0].transcript;document.querySelector('#chatForm').requestSubmit()};mic.onclick=()=>{try{recognition.start()}catch(e){}}}
+else{mic.onclick=()=>add('Voice input is not supported by this browser. Please use Chrome on Android, or type your message.')}
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;document.querySelector('#install').hidden=false});
+document.querySelector('#install').onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;document.querySelector('#install').hidden=true};
+</script>
+</body></html>

@@ -1,0 +1,17 @@
+{
+  "name": "JARVIS Personal Assistant",
+  "short_name": "JARVIS",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#061321",
+  "theme_color": "#061321",
+  "description": "Your personal voice and text assistant",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
